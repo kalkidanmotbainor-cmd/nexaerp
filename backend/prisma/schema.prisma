@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id            Int         @id @default(autoincrement())
+  sku           String      @unique
+  name          String
+  price         Decimal     @db.Decimal(10, 2)
+  stock         Int         @default(0)
+  lowStockLevel Int         @default(5)
+  orderItems    OrderItem[]
+  createdAt     DateTime    @default(now())
+}
+
+model Customer {
+  id     Int     @id @default(autoincrement())
+  name   String
+  email  String?
+  phone  String?
+  orders Order[]
+}
+
+model Supplier {
+  id    Int     @id @default(autoincrement())
+  name  String
+  email String?
+  phone String?
+}
+
+model Order {
+  id         Int         @id @default(autoincrement())
+  customerId Int
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  status     OrderStatus @default(PENDING)
+  total      Decimal     @db.Decimal(10, 2)
+  items      OrderItem[]
+  invoice    Invoice?
+  createdAt  DateTime    @default(now())
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Decimal @db.Decimal(10, 2)
+}
+
+model Invoice {
+  id       Int      @id @default(autoincrement())
+  orderId  Int      @unique
+  order    Order    @relation(fields: [orderId], references: [id])
+  number   String   @unique
+  issuedAt DateTime @default(now())
+}
